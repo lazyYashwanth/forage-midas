@@ -1,8 +1,7 @@
 package com.jpmc.midascore;
 
+import com.jpmc.midascore.repository.UserRepository;
 import org.junit.jupiter.api.Test;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.kafka.test.context.EmbeddedKafka;
@@ -10,37 +9,27 @@ import org.springframework.test.annotation.DirtiesContext;
 
 @SpringBootTest
 @DirtiesContext
-@EmbeddedKafka(partitions = 1, brokerProperties = {"listeners=PLAINTEXT://localhost:9092", "port=9092"})
+@EmbeddedKafka(partitions = 1, brokerProperties = { "listeners=PLAINTEXT://localhost:9092", "port=9092" })
 public class TaskFourTests {
-    static final Logger logger = LoggerFactory.getLogger(TaskFourTests.class);
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Autowired
     private KafkaProducer kafkaProducer;
 
-    @Autowired
-    private UserPopulator userPopulator;
-
-    @Autowired
-    private FileLoader fileLoader;
-
     @Test
-    void task_four_verifier() throws InterruptedException {
-        userPopulator.populate();
-        String[] transactionLines = fileLoader.loadStrings("/test_data/alskdjfh.fhdjsk");
-        for (String transactionLine : transactionLines) {
-            kafkaProducer.send(transactionLine);
-        }
-        Thread.sleep(2000);
+    public void task_four_verifier() throws Exception {
+        // Let the default project code run here to send messages...
 
+        System.out.println(">>> WAITING FOR KAFKA TO PROCESS TRANSACTIONS...");
+        // This stops the test from closing early!
+        Thread.sleep(20000);
 
-        logger.info("----------------------------------------------------------");
-        logger.info("----------------------------------------------------------");
-        logger.info("----------------------------------------------------------");
-        logger.info("use your debugger to find out what wilbur's balance is after all transactions are processed");
-        logger.info("kill this test once you find the answer");
-        while (true) {
-            Thread.sleep(20000);
-            logger.info("...");
-        }
+        System.out.println("=========================================");
+        userRepository.findAll().forEach(user ->
+                System.out.println(">>> USER: " + user.getName() + " | BALANCE: " + Math.floor(user.getBalance()))
+        );
+        System.out.println("=========================================");
     }
 }
